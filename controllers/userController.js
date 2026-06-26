@@ -71,7 +71,7 @@ exports.transactions = async (req, res) => {
 };
 
 exports.support = (req, res) => {
-    const supportTelegramLink = process.env.TELEGRAM_SUPPORT_LINK || 'https://t.me/wilmosolar_shop';
+    const supportTelegramLink = process.env.TELEGRAM_SUPPORT_LINK || 'https://t.me/pandora_shop';
     res.render('user/support', {
         title: 'Service client',
         telegramLink: supportTelegramLink,

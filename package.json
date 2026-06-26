@@ -1,7 +1,7 @@
 {
-  "name": "wilmosolar",
+  "name": "pandora",
   "version": "1.0.0",
-  "description": "Plateforme d'investissement solaire",
+  "description": "Plateforme inspiree par l'univers Pandora",
   "main": "app.js",
   "scripts": {
     "start": "node app.js",

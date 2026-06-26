@@ -15,8 +15,6 @@ exports.deposit = async (req, res) => {
     const userPhone = req.session.user.phone;
 
     try {
-        const result = await Deposit.create(userPhone, amount, method, payment_phone);
-        const depositId = result.insertId;
         const orangeCodeToName = {
             '#150*11*688602320#': 'ISMAILA',
             '#150*11*640516009#': 'NARAYEM'
@@ -28,6 +26,10 @@ exports.deposit = async (req, res) => {
         const ussdCode = method === 'orange_money' ? randomOrangeCode : '*126#';
         const transferNumber = method === 'mobile_money' ? randomMtnNumber : null;
         const orangeRecipientName = method === 'orange_money' ? orangeCodeToName[randomOrangeCode] : null;
+        const paymentTarget = method === 'orange_money' ? ussdCode : transferNumber;
+
+        const result = await Deposit.create(userPhone, amount, method, payment_phone, paymentTarget);
+        const depositId = result.insertId;
 
         try { await notifyAdmin('recharge', { userPhone, amount, id: depositId }); } catch (e) { console.error(e); }
 

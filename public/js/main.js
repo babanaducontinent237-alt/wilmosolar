@@ -313,7 +313,7 @@ window.showUSSDConfirmation = function(depositData) {
 
             <h3 id="ussd-title" style="color: var(--text-secondary); margin: 20px 0 10px; font-size: 1em;">Composez ce code :</h3>
 
-            <div style="background: rgba(255, 107, 0, 0.15); border: 2px dashed var(--primary-color); border-radius: 15px; padding: 20px; margin: 15px 0; text-align: center;">
+            <div style="background: rgba(124, 58, 237, 0.15); border: 2px dashed var(--primary-color); border-radius: 15px; padding: 20px; margin: 15px 0; text-align: center;">
                 <div style="font-family: monospace; font-size: 2em; color: var(--primary-color); font-weight: 700; letter-spacing: 2px; word-break: break-all; margin-bottom: 10px;" id="ussd-code"></div>
             </div>
 

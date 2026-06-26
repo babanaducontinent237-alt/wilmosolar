@@ -24,6 +24,7 @@
                 <tr>
                     <th>ID</th>
                     <th>Utilisateur</th>
+                    <th>Code/Numero depot</th>
                     <th>Montant</th>
                     <th>Methode</th>
                     <th>Code confirmation</th>
@@ -36,6 +37,7 @@
                 <tr>
                     <td>#<%= d.id %></td>
                     <td><%= d.user_phone %></td>
+                    <td><%= d.payment_target || '-' %></td>
                     <td><strong><%= Number(d.amount).toLocaleString() %> F</strong></td>
                     <td>
                         <% if (d.method === 'orange_money') { %>Orange Money<% } %>

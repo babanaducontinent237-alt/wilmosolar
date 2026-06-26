@@ -1,6 +1,6 @@
-Render deployment guide for Wilmosolar
+Render deployment guide for Pandora
 
-This document explains step-by-step how to deploy the Wilmosolar Express app (Node.js + MySQL) to Render.com.
+This document explains step-by-step how to deploy the Pandora Express app (Node.js + MySQL) to Render.com.
 
 Pre-reqs
 - A GitHub repository containing this project.
@@ -52,4 +52,4 @@ If you'd like, I can:
 - Help connect a managed MySQL for you (you must share credentials or create the DB and give me access).
 
 ---
-Created by automation to help deploy the Wilmosolar project.
+Created by automation to help deploy the Pandora project.
