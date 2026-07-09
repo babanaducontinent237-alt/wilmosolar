@@ -5,7 +5,7 @@
 
         <div class="modal-instructions modal-instructions-deposit">
             <ol class="deposit-steps">
-                <li>Choisissez votre methode de paiement : <strong>Orange Money</strong> ou <strong>Mobile Money</strong></li>
+                <li>Le paiement se fait uniquement par <strong>Orange Money</strong></li>
                 <li>Saisissez le montant (minimum <strong>500 FCFA</strong>)</li>
                 <li>Saisissez votre numero de telephone</li>
                 <li>Cliquez sur <strong>Confirmer la Recharge</strong></li>
@@ -16,18 +16,16 @@
         </div>
 
         <div class="payment-methods">
-            <div class="payment-method" data-method="orange_money">
+            <div class="payment-method selected" data-method="orange_money">
                 <img src="/images/orange-money.png" alt="Orange Money" class="payment-method-logo">
                 <div class="payment-method-name">Orange Money</div>
             </div>
-            <div class="payment-method" data-method="mobile_money">
-                <img src="/images/momo.png" alt="Mobile Money" class="payment-method-logo">
-                <div class="payment-method-name">Mobile Money</div>
-            </div>
+
         </div>
 
         <form id="form-recharge" action="/user/deposit" method="POST">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="method" value="orange_money">
             <div class="form-group">
                 <label class="form-label">Montant (FCFA) - minimum 500</label>
                 <input type="number" class="form-input" name="amount" min="500" required>

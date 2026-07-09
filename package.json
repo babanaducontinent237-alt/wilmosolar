@@ -1,11 +1,16 @@
 {
   "name": "pandora",
   "version": "1.0.0",
-  "description": "Plateforme inspiree par l'univers Pandora",
+  "description": "Plateforme Pandora",
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
-    "dev": "nodemon app.js"
+    "dev": "nodemon app.js",
+    "setup:db": "node scripts/bootstrap-db.js",
+    "setup:products": "node scripts/sync-products.js",
+    "setup:accounts": "node create-admin.js && node create-demo-user.js",
+    "setup": "npm run setup:db && npm run setup:accounts",
+    "mysql:check": "powershell -ExecutionPolicy Bypass -File scripts/xampp-mysql-check.ps1"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",

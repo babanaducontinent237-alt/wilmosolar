@@ -16,8 +16,8 @@ class User {
         const hashedPassword = await bcrypt.hash(password, 12);
         const referral_code = 'PND' + phone.slice(-4) + Math.random().toString(36).substring(2, 6).toUpperCase();
         const [result] = await pool.query(
-            `INSERT INTO users (phone, password, full_name, referred_by, referral_code)
-             VALUES (?, ?, ?, ?, ?)`,
+            `INSERT INTO users (phone, password, full_name, referred_by, referral_code, is_active)
+             VALUES (?, ?, ?, ?, ?, 1)`,
             [phone, hashedPassword, full_name, referred_by, referral_code]
         );
         return result;

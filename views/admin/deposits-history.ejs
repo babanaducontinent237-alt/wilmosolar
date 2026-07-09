@@ -1,4 +1,4 @@
-﻿<%- include('../partials/admin-header') %>
+<%- include('../partials/admin-header') %>
 <%- include('../partials/admin-nav') %>
 
 <div class="container admin-container">
@@ -39,14 +39,11 @@
                     <td><%= d.user_phone %></td>
                     <td><%= d.payment_target || '-' %></td>
                     <td><strong><%= Number(d.amount).toLocaleString() %> F</strong></td>
-                    <td>
-                        <% if (d.method === 'orange_money') { %>Orange Money<% } %>
-                        <% if (d.method === 'mobile_money') { %>Mobile Money<% } %>
-                    </td>
+                    <td>Orange Money</td>
                     <td><%= d.display_transaction_id || d.transaction_id || 'En attente de code' %></td>
                     <td>
                         <span class="status-badge 
-                            <%= (d.status === 'confirmee' || d.status === 'confirmée') ? 'status-confirmed' : '' %>
+                            <%= (d.status === 'confirmee' || d.status === 'confirm�e') ? 'status-confirmed' : '' %>
                             <%= d.status === 'en_attente' ? 'status-pending' : '' %>
                             <%= d.status === 'echec' ? 'status-failed' : '' %>">
                             <%= d.status %>

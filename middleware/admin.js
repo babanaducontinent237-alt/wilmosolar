@@ -1,15 +1,17 @@
 ﻿const pool = require('../config/database');
 
 exports.isAdmin = async (req, res, next) => {
-    if (!req.session.admin) {
-        return res.redirect('/login');
+    if (!req.session || !req.session.admin) {
+        console.log('[ADMIN] session absente pour', req.originalUrl);
+        return res.redirect('/admin/login');
     }
 
     try {
         const [rows] = await pool.query('SELECT id FROM admins WHERE id = ?', [req.session.admin.id]);
         if (rows.length === 0) {
+            console.log('[ADMIN] admin introuvable en base pour', req.session.admin.id);
             req.session.destroy(() => {
-                res.redirect('/login');
+                res.redirect('/admin/login');
             });
             return;
         }

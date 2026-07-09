@@ -1,10 +1,18 @@
-﻿const { body } = require('express-validator');
+const { body } = require('express-validator');
+const { isValidPhone } = require('../utils/phone');
 
 exports.registerValidation = [
     body('phone')
         .notEmpty().withMessage('Le telephone est requis')
-        .isMobilePhone('any').withMessage('Format de telephone invalide')
-        .custom(value => !/\s/.test(value)).withMessage('Pas d\'espaces'),
+        .custom((value) => {
+            if (/\s/.test(String(value))) {
+                throw new Error('Pas d\'espaces');
+            }
+            if (!isValidPhone(value)) {
+                throw new Error('Format invalide (ex: 699123456 ou +237699123456)');
+            }
+            return true;
+        }),
     body('password')
         .isLength({ min: 8 }).withMessage('Mot de passe minimum 8 caracteres'),
     body('confirm_password')
@@ -15,13 +23,15 @@ exports.registerValidation = [
 ];
 
 exports.loginValidation = [
-    body('phone').notEmpty().withMessage('Identifiant requis'),
-    body('password').notEmpty().withMessage('Mot de passe requis')
+    body('phone').optional({ checkFalsy: true }).trim(),
+    body('username').optional({ checkFalsy: true }).trim(),
+    body('password').notEmpty().withMessage('Mot de passe requis'),
+    body().custom((value, { req }) => Boolean(req.body.phone || req.body.username)).withMessage('Identifiant requis')
 ];
 
 exports.depositValidation = [
     body('amount').isFloat({ min: 500 }).withMessage('Montant minimum 500 F'),
-    body('method').isIn(['orange_money', 'mobile_money']).withMessage('Methode invalide'),
+    body('method').equals('orange_money').withMessage('Methode invalide'),
     body('payment_phone').notEmpty().withMessage('Numero de paiement requis')
 ];
 
@@ -36,6 +46,8 @@ exports.withdrawalValidation = [
 ];
 
 exports.adminLoginValidation = [
-    body('username').notEmpty(),
-    body('password').notEmpty()
+    body('username').optional({ checkFalsy: true }).trim(),
+    body('phone').optional({ checkFalsy: true }).trim(),
+    body('password').notEmpty().withMessage('Mot de passe requis'),
+    body().custom((value, { req }) => Boolean(req.body.username || req.body.phone)).withMessage('Identifiant requis')
 ];

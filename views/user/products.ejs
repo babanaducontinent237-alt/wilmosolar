@@ -35,6 +35,7 @@
                     <% } %>
                 </div>
                 <div class="product-info">
+                    <h3 class="product-name"><%= product.name %></h3>
                     <div class="product-price"><%= product.price.toLocaleString() %> FCFA</div>
                     <div class="product-return"><img src="/images/icons/income.svg" alt="" class="label-icon"> <%= product.daily_earnings.toLocaleString() %> FCFA/jour</div>
                     <div class="product-total">Total sur <%= product.duration_days %> jours: <strong><%= totalReturn.toLocaleString() %> FCFA</strong></div>

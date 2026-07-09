@@ -15,7 +15,7 @@ const mysql = require('mysql2/promise');
         console.log('✅ Connexion à la base de données réussie');
         
         // Vérifier la table admins
-        const [admins] = await connection.query('SELECT * FROM admins');
+        const [admins] = await connection.query('SELECT id, username, last_login, created_at FROM admins');
         console.log('\n📊 Admins en base de données:');
         console.table(admins);
 

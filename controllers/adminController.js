@@ -9,12 +9,12 @@ async function getConfirmedVolumes(pool) {
     const [[confirmedDeposits]] = await pool.query(
         `SELECT COALESCE(SUM(amount), 0) as total
          FROM deposits
-         WHERE status IN ('confirmee', 'confirmée')`
+         WHERE TRIM(status) LIKE 'confirm%'`
     );
     const [[confirmedWithdrawals]] = await pool.query(
         `SELECT COALESCE(SUM(amount_net), 0) as total
          FROM withdrawals
-         WHERE status IN ('confirmee', 'confirmée')`
+         WHERE TRIM(status) LIKE 'confirm%'`
     );
     return {
         depositsConfirmedTotal: Number(confirmedDeposits.total || 0),
@@ -136,7 +136,7 @@ exports.confirmWithdrawal = async (req, res) => {
         req.flash('success', 'Retrait confirme');
     } catch (err) {
         console.error(err);
-        req.flash('error', 'Erreur');
+        req.flash('error', err.message || 'Erreur');
     }
     res.redirect('/admin/withdrawals');
 };
@@ -149,7 +149,7 @@ exports.rejectWithdrawal = async (req, res) => {
         req.flash('success', 'Retrait rejete et rembourse');
     } catch (err) {
         console.error(err);
-        req.flash('error', 'Erreur');
+        req.flash('error', err.message || 'Erreur');
     }
     res.redirect('/admin/withdrawals');
 };
@@ -240,7 +240,7 @@ exports.confirmDeposit = async (req, res) => {
         await connection.query('UPDATE users SET balance = balance + ? WHERE phone = ?', [deposit.amount, deposit.user_phone]);
 
         const [depositsCount] = await connection.query(
-            'SELECT COUNT(*) as count FROM deposits WHERE user_phone = ? AND status IN ("confirmée", "confirmee") AND id != ?',
+            'SELECT COUNT(*) as count FROM deposits WHERE user_phone = ? AND TRIM(status) LIKE "confirm%" AND id != ?',
             [deposit.user_phone, id]
         );
         const [userRows] = await connection.query('SELECT referred_by FROM users WHERE phone = ?', [deposit.user_phone]);
@@ -256,7 +256,7 @@ exports.confirmDeposit = async (req, res) => {
         }
 
         await connection.query(
-            'UPDATE deposits SET status = "confirmee", confirmed_by = ?, confirmed_at = NOW() WHERE id = ?',
+            'UPDATE deposits SET status = "confirmee", processed_by = ?, processed_at = NOW() WHERE id = ?',
             [adminPhone, id]
         );
         const [txUpdate] = await connection.query(
@@ -280,7 +280,7 @@ exports.confirmDeposit = async (req, res) => {
         if (err && err.code === 'ER_LOCK_WAIT_TIMEOUT') {
             req.flash('error', 'Temps d\'attente depasse. Veuillez reessayer.');
         } else {
-            req.flash('error', 'Erreur');
+            req.flash('error', err.message || 'Erreur');
         }
     } finally {
         connection.release();
@@ -302,7 +302,7 @@ exports.rejectDeposit = async (req, res) => {
         const deposit = depositRows[0];
 
         await connection.query(
-            'UPDATE deposits SET status = "echec", confirmed_by = ?, confirmed_at = NOW() WHERE id = ?',
+            'UPDATE deposits SET status = "echec", processed_by = ?, processed_at = NOW() WHERE id = ?',
             [adminPhone, id]
         );
 
@@ -335,7 +335,7 @@ exports.rejectDeposit = async (req, res) => {
     } catch (err) {
         await connection.rollback();
         console.error(err);
-        req.flash('error', 'Erreur');
+        req.flash('error', err.message || 'Erreur');
     } finally {
         connection.release();
     }
@@ -365,3 +365,5 @@ exports.logout = (req, res) => {
         res.redirect('/login');
     });
 };
+
+

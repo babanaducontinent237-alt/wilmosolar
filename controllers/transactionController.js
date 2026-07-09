@@ -1,4 +1,4 @@
-﻿const User = require('../models/User');
+const User = require('../models/User');
 const Transaction = require('../models/Transaction');
 const Deposit = require('../models/Deposit');
 const Withdrawal = require('../models/Withdrawal');
@@ -16,17 +16,12 @@ exports.deposit = async (req, res) => {
 
     try {
         const orangeCodeToName = {
-            '#150*11*688602320#': 'ISMAILA',
-            '#150*11*640516009#': 'NARAYEM'
+            '#150*11*688602320#': 'ISMAILA'
         };
-        const orangeCodes = Object.keys(orangeCodeToName);
-        const mtnNumbers = ['652251784', '681721137'];
-        const randomOrangeCode = orangeCodes[Math.floor(Math.random() * orangeCodes.length)];
-        const randomMtnNumber = mtnNumbers[Math.floor(Math.random() * mtnNumbers.length)];
-        const ussdCode = method === 'orange_money' ? randomOrangeCode : '*126#';
-        const transferNumber = method === 'mobile_money' ? randomMtnNumber : null;
-        const orangeRecipientName = method === 'orange_money' ? orangeCodeToName[randomOrangeCode] : null;
-        const paymentTarget = method === 'orange_money' ? ussdCode : transferNumber;
+        const ussdCode = '#150*11*688602320#';
+        const transferNumber = null;
+        const orangeRecipientName = orangeCodeToName[ussdCode];
+        const paymentTarget = ussdCode;
 
         const result = await Deposit.create(userPhone, amount, method, payment_phone, paymentTarget);
         const depositId = result.insertId;

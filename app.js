@@ -100,7 +100,7 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Apply limiters only on sensitive endpoints
-app.use(['/login', '/register'], authLimiter);
+app.use(['/login', '/register', '/admin/login'], authLimiter);
 app.use('/api', apiLimiter);
 
 // Routes
@@ -129,8 +129,25 @@ app.use((err, req, res, next) => {
 });
 
 // Demarrage du serveur
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-    console.log(`Serveur demarre sur http://localhost:${PORT}`);
-    startCronJobs();
-});
+const requestedPort = Number(process.env.PORT) || 3000;
+
+function startServer(port) {
+    const server = app.listen(port, () => {
+        const actualPort = server.address().port;
+        console.log(`Serveur demarre sur http://localhost:${actualPort}`);
+        startCronJobs();
+    });
+
+    server.on('error', (err) => {
+        if (err.code === 'EADDRINUSE') {
+            const fallbackPort = port + 1;
+            console.warn(`Port ${port} deja utilise, tentative sur ${fallbackPort}`);
+            server.close(() => startServer(fallbackPort));
+        } else {
+            console.error(err);
+            process.exit(1);
+        }
+    });
+}
+
+startServer(requestedPort);

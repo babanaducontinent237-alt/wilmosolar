@@ -1,5 +1,6 @@
 require('dotenv').config();
 const mysql = require('mysql2/promise');
+const bcrypt = require('bcrypt');
 
 (async () => {
     try {
@@ -7,32 +8,36 @@ const mysql = require('mysql2/promise');
             host: process.env.DB_HOST,
             user: process.env.DB_USER,
             password: process.env.DB_PASSWORD,
-            database: process.env.DB_NAME
+            database: process.env.DB_NAME,
+            waitForConnections: true,
+            connectionLimit: 10,
+            queueLimit: 0
         });
 
         const connection = await pool.getConnection();
+        const username = 'admin';
+        const password = 'Admin@12345';
+        const hashedPassword = await bcrypt.hash(password, 12);
 
-        const newPasswordHash = '$2b$12$IYI5CBLwbRL2qD3O38XsOOLrn6.EsDfr1o8yS.LX.mkdyaYm.AGqq';
-        
-        const [result] = await connection.query(
-            'UPDATE admins SET password =  WHERE username = ',
-            [newPasswordHash, 'admin']
-        );
-
-        if (result.affectedRows > 0) {
-            console.log('✅ Mot de passe admin mises à jour avec succès!');
-            console.log('\nIdentifiants de connexion:');
-            console.log('  Username: admin');
-            console.log('  Password: Admin@12345');
+        const [existing] = await connection.query('SELECT id FROM admins WHERE username = ?', [username]);
+        if (existing.length > 0) {
+            await connection.query('UPDATE admins SET password = ? WHERE username = ?', [hashedPassword, username]);
+            console.log('Mot de passe admin mis a jour.');
         } else {
-            console.log('❌ Aucun admin trouvé avec le username "admin"');
+            await connection.query('INSERT INTO admins (username, password) VALUES (?, ?)', [username, hashedPassword]);
+            console.log('Administrateur cree.');
         }
+
+        console.log('\nAdmin:');
+        console.log('  Username: admin');
+        console.log('  Password: Admin@12345');
+        console.log('  URL:      /admin/login');
 
         await connection.release();
         await pool.end();
         process.exit(0);
     } catch (err) {
-        console.error('❌ Erreur:', err.message);
+        console.error('Erreur:', err.message);
         process.exit(1);
     }
 })();

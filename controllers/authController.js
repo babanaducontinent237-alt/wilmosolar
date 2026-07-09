@@ -4,32 +4,27 @@ const User = require('../models/User');
 const Admin = require('../models/Admin');
 const Referral = require('../models/Referral');
 const { logRegistrationBlocked } = require('../utils/activityLogger');
+const { normalizePhone, phoneCandidates } = require('../utils/phone');
 
-function normalizePhone(input) {
-    const raw = String(input || '').trim();
-    const digitsOnly = raw.replace(/[^\d+]/g, '');
-    const plain = digitsOnly.replace(/\+/g, '');
-
-    if (!plain) return '';
-    if (plain.startsWith('237') && plain.length >= 12) return `+${plain}`;
-    if (plain.startsWith('6') && plain.length === 9) return `+237${plain}`;
-    if (digitsOnly.startsWith('+')) return digitsOnly;
-    return plain;
+function isAdminLoginRoute(req) {
+    return req.baseUrl === '/admin' || req.originalUrl.startsWith('/admin/login');
 }
 
-function phoneCandidates(input) {
-    const normalized = normalizePhone(input);
-    const base = normalized.replace('+', '');
-    const set = new Set();
-    if (input) set.add(String(input).trim());
-    if (normalized) set.add(normalized);
-    if (base) set.add(base);
-    if (base.startsWith('237')) set.add(base.slice(3));
-    if (base.startsWith('6') && base.length === 9) {
-        set.add(`237${base}`);
-        set.add(`+237${base}`);
-    }
-    return Array.from(set).filter(Boolean);
+function renderLoginView(req, res, options = {}) {
+    const adminLogin = isAdminLoginRoute(req);
+    const view = adminLogin ? 'admin/login' : 'auth/login';
+    const payload = {
+        title: adminLogin ? 'Admin Connexion' : 'Connexion',
+        hideAbout: true,
+        pageClass: 'auth-page',
+        compactHeader: true,
+        error: options.error || null,
+        success: options.success || null,
+        body: options.body || {},
+        csrfToken: req.csrfToken(),
+        autoBlocked: options.autoBlocked
+    };
+    return res.render(view, payload);
 }
 
 exports.getRegister = (req, res) => {
@@ -111,7 +106,7 @@ exports.postRegister = async (req, res) => {
                 console.error('Logging failed:', e);
             }
             req.flash('success', 'Compte cree. Connectez-vous sur un autre appareil pour finaliser la connexion.');
-            return res.redirect(req.session.admin ? '/admin/dashboard' : '/user/dashboard');
+            return res.redirect('/login?auto_login_blocked=1&registered=1&phone=' + encodeURIComponent(normalizedPhone));
         }
 
         return req.session.regenerate((err) => {
@@ -147,15 +142,27 @@ exports.getLogin = (req, res) => {
     const registered = req.query.registered === '1' || req.query.registered === 'true';
     const prefillPhone = req.query.phone || '';
     const autoBlocked = req.query.auto_login_blocked === '1' || req.query.auto_login_blocked === 'true';
-    res.render('auth/login', { 
-        title: 'Connexion',
-        hideAbout: true,
-        pageClass: 'auth-page',
-        compactHeader: true,
+    if (isAdminLoginRoute(req)) {
+        return renderLoginView(req, res, {
+            body: { username: req.query.username || '' },
+            error: inactive ? 'Votre compte a ete desactive' : null,
+            success: registered && !autoBlocked ? 'Inscription reussie. Connectez-vous pour commencer.' : null,
+            autoBlocked
+        });
+    }
+    return renderLoginView(req, res, {
         error: inactive ? 'Votre compte a ete desactive' : null,
         success: registered && !autoBlocked ? 'Inscription reussie. Connectez-vous pour commencer.' : null,
-        autoBlocked: autoBlocked,
-        body: { phone: prefillPhone },
+        autoBlocked,
+        body: { phone: prefillPhone }
+    });
+};
+
+exports.getAdminLogin = (req, res) => {
+    res.render('admin/login', {
+        title: 'Admin Connexion',
+        error: null,
+        body: {},
         csrfToken: req.csrfToken()
     });
 };
@@ -163,124 +170,80 @@ exports.getLogin = (req, res) => {
 exports.postLogin = async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-        return res.render('auth/login', {
-            title: 'Connexion',
-            hideAbout: true,
-            pageClass: 'auth-page',
-            compactHeader: true,
+        return renderLoginView(req, res, {
             error: errors.array()[0].msg,
-            body: req.body,
-            csrfToken: req.csrfToken()
+            body: req.body
         });
     }
 
-    const { phone, password } = req.body;
-    const normalizedPhone = normalizePhone(phone);
+    const { phone, username, password } = req.body;
+    const submittedValue = String(phone || username || '').trim();
+    const identifier = submittedValue;
+    const normalizedPhone = normalizePhone(submittedValue);
 
     try {
-        const admin = await Admin.findByUsername(phone);
+        const admin = await Admin.findByUsername(identifier);
         if (admin) {
-            console.log('[DEBUG] Admin trouve:', phone);
             const valid = await Admin.verifyPassword(admin, password);
-            console.log('[DEBUG] Mot de passe valide:', valid);
             if (valid) {
-                console.log('[DEBUG] Mise a jour du dernier login');
                 await Admin.updateLastLogin(admin.id);
-                console.log('[DEBUG] Regeneration de la session');
                 return req.session.regenerate((err) => {
                     if (err) {
-                        console.error('[DEBUG] Erreur regenerate session:', err);
-                        return res.render('auth/login', {
-                            title: 'Connexion',
-                            hideAbout: true,
-                            pageClass: 'auth-page',
-                            compactHeader: true,
+                        console.error('Erreur regenerate session admin:', err);
+                        return renderLoginView(req, res, {
                             error: 'Erreur de session',
-                            body: req.body,
-                            csrfToken: req.csrfToken()
+                            body: req.body
                         });
                     }
                     req.session.admin = { id: admin.id, username: admin.username };
                     delete req.session.user;
                     return req.session.save((saveErr) => {
                         if (saveErr) {
-                            console.error('[DEBUG] Erreur save session:', saveErr);
-                            return res.render('auth/login', {
-                                title: 'Connexion',
-                                hideAbout: true,
-                                pageClass: 'auth-page',
-                                compactHeader: true,
+                            console.error('Erreur save session admin:', saveErr);
+                            return renderLoginView(req, res, {
                                 error: 'Erreur de session',
-                                body: req.body,
-                                csrfToken: req.csrfToken()
+                                body: req.body
                             });
                         }
-                        console.log('[DEBUG] Redirection vers /admin/dashboard');
                         res.redirect('/admin/dashboard');
                     });
                 });
-            } else {
-                console.log('[DEBUG] Mot de passe incorrect pour admin');
             }
         }
 
-        console.log('[DEBUG] Recherche utilisateur avec phone:', normalizedPhone || phone);
         let user = null;
-        for (const candidate of phoneCandidates(normalizedPhone || phone)) {
+        for (const candidate of phoneCandidates(normalizedPhone || identifier)) {
             user = await User.findByPhone(candidate);
             if (user) break;
         }
         if (!user) {
-            console.log('[DEBUG] Utilisateur non trouve');
-            return res.render('auth/login', {
-                title: 'Connexion',
-                hideAbout: true,
-                pageClass: 'auth-page',
-                compactHeader: true,
+            return renderLoginView(req, res, {
                 error: 'Telephone ou mot de passe incorrect',
-                body: req.body,
-                csrfToken: req.csrfToken()
+                body: req.body
             });
         }
 
-        if (!user.is_active) {
-            console.log('[DEBUG] Utilisateur inactif');
-            return res.render('auth/login', {
-                title: 'Connexion',
-                hideAbout: true,
-                pageClass: 'auth-page',
-                compactHeader: true,
+        if (Number(user.is_active) === 0) {
+            return renderLoginView(req, res, {
                 error: 'Compte desactive. Contactez le support.',
-                body: req.body,
-                csrfToken: req.csrfToken()
+                body: req.body
             });
         }
 
         const match = await bcrypt.compare(password, user.password);
         if (!match) {
-            console.log('[DEBUG] Mot de passe utilisateur incorrect');
-            return res.render('auth/login', {
-                title: 'Connexion',
-                hideAbout: true,
-                pageClass: 'auth-page',
-                compactHeader: true,
+            return renderLoginView(req, res, {
                 error: 'Telephone ou mot de passe incorrect',
-                body: req.body,
-                csrfToken: req.csrfToken()
+                body: req.body
             });
         }
 
         return req.session.regenerate((err) => {
             if (err) {
-                console.error('[DEBUG] Erreur regenerate session utilisateur:', err);
-                return res.render('auth/login', {
-                    title: 'Connexion',
-                    hideAbout: true,
-                    pageClass: 'auth-page',
-                    compactHeader: true,
+                console.error('Erreur regenerate session utilisateur:', err);
+                return renderLoginView(req, res, {
                     error: 'Erreur de session',
-                    body: req.body,
-                    csrfToken: req.csrfToken()
+                    body: req.body
                 });
             }
             req.session.user = { 
@@ -291,15 +254,10 @@ exports.postLogin = async (req, res) => {
             delete req.session.admin;
             return req.session.save((saveErr) => {
                 if (saveErr) {
-                    console.error('[DEBUG] Erreur save session utilisateur:', saveErr);
-                    return res.render('auth/login', {
-                        title: 'Connexion',
-                        hideAbout: true,
-                        pageClass: 'auth-page',
-                        compactHeader: true,
+                    console.error('Erreur save session utilisateur:', saveErr);
+                    return renderLoginView(req, res, {
                         error: 'Erreur de session',
-                        body: req.body,
-                        csrfToken: req.csrfToken()
+                        body: req.body
                     });
                 }
                 res.redirect('/user/dashboard');
@@ -308,14 +266,9 @@ exports.postLogin = async (req, res) => {
 
     } catch (err) {
         console.error('[ERROR] Erreur connexion:', err);
-        res.render('auth/login', {
-            title: 'Connexion',
-            hideAbout: true,
-            pageClass: 'auth-page',
-            compactHeader: true,
+        renderLoginView(req, res, {
             error: 'Erreur de connexion',
-            body: req.body,
-            csrfToken: req.csrfToken()
+            body: req.body
         });
     }
 };

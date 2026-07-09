@@ -72,7 +72,7 @@ exports.buy = async (req, res) => {
         const user = userRows[0];
         const userBalanceNum = Number(user.balance) || 0;
         const productPriceNum = Number(product.price) || 0;
-        const productDailyNum = Number(product.daily_earnings) || 0;
+        const productDailyNum = Number(product.daily_earnings ?? product.daily_rate) || 0;
         if (userBalanceNum < productPriceNum) throw new Error('Solde insuffisant');
 
         await connection.query('UPDATE users SET balance = balance - ? WHERE phone = ?', [productPriceNum, userPhone]);

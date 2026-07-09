@@ -16,44 +16,35 @@ const bcrypt = require('bcrypt');
 
         const connection = await pool.getConnection();
 
-        // Vérifier la structure de la table
         console.log('Vérification de la table admins...');
         const [columns] = await connection.query('DESCRIBE admins');
         console.log('Colonnes:', columns.map(c => c.Field).join(', '));
 
-        // Paramètres d'accès admin
         const username = 'admin';
-        const password = 'Admin@12345'; // Changez ce mot de passe!
-        
-        // Vérifier si l'admin existe déjà
-        const [existing] = await connection.query('SELECT * FROM admins WHERE username = ', [username]);
-        
+        const password = 'Admin@12345';
+
+        const [existing] = await connection.query('SELECT * FROM admins WHERE username = ?', [username]);
+
         if (existing.length > 0) {
-            console.log('❌ Un administrateur avec le username "' + username + '" existe déjà');
+            console.log('Un administrateur avec le username "' + username + '" existe déjà.');
             const hashedPassword = await bcrypt.hash(password, 12);
-            console.log('\nPour mettre à jour le mot de passe, exécutez:');
-            console.log('UPDATE admins SET password = "' + hashedPassword + '" WHERE username = "' + username + '"');
+            await connection.query('UPDATE admins SET password = ? WHERE username = ?', [hashedPassword, username]);
+            console.log('Mot de passe mis à jour avec succès.');
         } else {
-            // Créer un nouvel administrateur
             const hashedPassword = await bcrypt.hash(password, 12);
-            
-            await connection.query(
-                'INSERT INTO admins (username, password) VALUES (, )',
-                [username, hashedPassword]
-            );
-            
+            await connection.query('INSERT INTO admins (username, password) VALUES (?, ?)', [username, hashedPassword]);
             console.log('✅ Administrateur créé avec succès!');
-            console.log('\nCredentials:');
-            console.log('Username: ' + username);
-            console.log('Password: ' + password);
-            console.log('\n⚠️  IMPORTANT: Changez ce mot de passe après la première connexion!');
         }
+
+        console.log('\nCredentials:');
+        console.log('Username: ' + username);
+        console.log('Password: ' + password);
 
         await connection.release();
         await pool.end();
-        return process.exit(0);
+        process.exit(0);
     } catch (err) {
         console.error('❌ Erreur:', err.message);
-        return process.exit(1);
+        process.exit(1);
     }
 })();

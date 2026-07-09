@@ -59,7 +59,7 @@ document.addEventListener('click', function(e) {
 });
 
 // Sélection de méthode de paiement
-let selectedPaymentMethod = null;
+let selectedPaymentMethod = 'orange_money';
 
 // Initialize payment method click handlers when DOM is ready
 document.addEventListener('DOMContentLoaded', function() {
@@ -152,8 +152,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (response.ok && data.success) {
                     // Reset form
                     form.reset();
-                    selectedPaymentMethod = null;
+                    selectedPaymentMethod = 'orange_money';
                     document.querySelectorAll('.payment-method').forEach(pm => pm.classList.remove('selected'));
+                    const orangeMethod = document.querySelector('.payment-method[data-method="orange_money"]');
+                    if (orangeMethod) orangeMethod.classList.add('selected');
 
                     // Show USSD confirmation modal
                     showUSSDConfirmation(data);
@@ -356,8 +358,6 @@ window.showUSSDConfirmation = function(depositData) {
     if (cancelBtn) cancelBtn.addEventListener('click', () => closeModal('modal-ussd-confirm'));
 
     const amountNum = Number(depositData.amount) || 0;
-    const isMtn = depositData.method === 'mobile_money';
-    const transferNumber = String(depositData.transferNumber || '652251784');
     const orangeRecipientName = String(depositData.orangeRecipientName || '').trim();
 
     const ussdAmountEl = document.getElementById('ussd-amount');
@@ -381,25 +381,14 @@ window.showUSSDConfirmation = function(depositData) {
     const instructionsEl = document.getElementById('ussd-instructions');
     const titleEl = document.getElementById('ussd-title');
     if (instructionsEl) {
-        if (isMtn) {
-            if (titleEl) titleEl.textContent = 'Pour MTN, composez :';
-            instructionsEl.innerHTML = `
-                1. Composez <strong>*126#</strong><br>
-                2. Choisissez l'option de transfert d'argent<br>
-                3. Entrez le numero destinataire : <strong>${transferNumber}</strong><br>
-                4. Entrez le montant exact : <strong>${amountNum.toLocaleString()}</strong> FCFA<br>
-                5. Confirmez le transfert puis saisissez l'ID transaction ci-dessous
-            `;
-        } else {
-            if (titleEl) titleEl.textContent = 'Composez ce code :';
-            instructionsEl.innerHTML = `
-                1. Composez le code ci-dessus<br>
-                2. Entrez le montant : <strong>${amountNum.toLocaleString()}</strong> FCFA<br>
-                3. Verifiez le nom affiche : <strong>${orangeRecipientName || 'N/A'}</strong><br>
-                4. Confirmez la transaction<br>
-                5. Attendez l'ID transaction puis saisissez-le ci-dessous
-            `;
-        }
+        if (titleEl) titleEl.textContent = 'Composez ce code :';
+        instructionsEl.innerHTML = `
+            1. Composez le code ci-dessus<br>
+            2. Entrez le montant : <strong>${amountNum.toLocaleString()}</strong> FCFA<br>
+            3. Verifiez le nom affiche : <strong>${orangeRecipientName || 'N/A'}</strong><br>
+            4. Confirmez la transaction<br>
+            5. Attendez l'ID transaction puis saisissez-le ci-dessous
+        `;
     }
 
     const csrfInput = document.querySelector('input[name="_csrf"]');

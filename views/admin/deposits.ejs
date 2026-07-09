@@ -39,10 +39,7 @@
                     <td><%= d.user_phone %></td>
                     <td><%= d.payment_target || '-' %></td>
                     <td><strong><%= Number(d.amount).toLocaleString() %> F</strong></td>
-                    <td>
-                        <% if (d.method === 'orange_money') { %>Orange Money<% } %>
-                        <% if (d.method === 'mobile_money') { %>Mobile Money<% } %>
-                    </td>
+                    <td>Orange Money</td>
                     <td><%= d.display_transaction_id || d.transaction_id || 'En attente de code' %></td>
                     <td><%= new Date(d.created_at).toLocaleString() %></td>
                     <td style="display: flex; gap: 5px;">

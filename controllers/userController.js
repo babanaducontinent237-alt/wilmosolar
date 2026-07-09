@@ -1,4 +1,4 @@
-﻿const User = require('../models/User');
+const User = require('../models/User');
 const Transaction = require('../models/Transaction');
 const Referral = require('../models/Referral');
 const Purchase = require('../models/Purchase');
@@ -71,10 +71,12 @@ exports.transactions = async (req, res) => {
 };
 
 exports.support = (req, res) => {
-    const supportTelegramLink = process.env.TELEGRAM_SUPPORT_LINK || 'https://t.me/pandora_shop';
+    const supportTelegramLink = process.env.TELEGRAM_SUPPORT_LINK || 'https://t.me/wilmosolar_shop';
+    const telegramChannelLink = process.env.TELEGRAM_CHANNEL_LINK || 'https://t.me/wilmosolar';
     res.render('user/support', {
         title: 'Service client',
         telegramLink: supportTelegramLink,
+        telegramChannelLink,
         currentPage: 'support',
         csrfToken: req.csrfToken()
     });
