@@ -2,6 +2,7 @@ require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
+const { upsertAdminAccount } = require('../utils/adminSetup');
 
 const statements = [
     `CREATE TABLE IF NOT EXISTS users (
@@ -123,6 +124,15 @@ const defaultProducts = [];
     const [cols] = await conn.query('DESCRIBE products');
     if (!cols.some((c) => c.Field === 'description')) {
         await conn.query('ALTER TABLE products ADD COLUMN description TEXT NULL AFTER image_url');
+    }
+
+    if (process.env.ADMIN_USERNAME && process.env.ADMIN_PASSWORD) {
+        const action = await upsertAdminAccount(
+            conn,
+            process.env.ADMIN_USERNAME,
+            process.env.ADMIN_PASSWORD
+        );
+        console.log(`Administrateur (${process.env.ADMIN_USERNAME.trim()}) ${action}.`);
     }
 
     await conn.end();
