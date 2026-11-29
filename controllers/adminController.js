@@ -154,49 +154,11 @@ exports.rejectWithdrawal = async (req, res) => {
     res.redirect('/admin/withdrawals');
 };
 
-exports.deposits = async (req, res) => {
+async function fetchDepositsWithSmsCode({ whereSql = '', params = [], orderSql = 'ORDER BY d.created_at ASC' } = {}) {
     const pool = require('../config/database');
-    const [rows] = await pool.query(`
-        SELECT d.*, 
-               COALESCE(NULLIF(d.transaction_id, ''), tx.sms_code) AS display_transaction_id
-        FROM deposits d
-        LEFT JOIN (
-            SELECT t1.reference,
-                   TRIM(SUBSTRING_INDEX(t1.description, 'Code:', -1)) AS sms_code
-            FROM transactions t1
-            INNER JOIN (
-                SELECT reference, MAX(id) AS max_id
-                FROM transactions
-                WHERE type = 'recharge'
-                  AND reference IS NOT NULL
-                  AND reference <> ''
-                  AND description LIKE '%Code:%'
-                GROUP BY reference
-            ) latest ON latest.max_id = t1.id
-        ) tx ON tx.reference = CAST(d.id AS CHAR)
-        WHERE d.status = 'en_attente'
-        ORDER BY d.created_at ASC
-    `);
-    res.render('admin/deposits', {
-        title: 'Recharges en attente',
-        deposits: rows,
-        csrfToken: req.csrfToken(),
-        currentPage: 'deposits'
-    });
-};
-
-exports.depositsHistory = async (req, res) => {
-    const status = req.query.status || '';
-    const pool = require('../config/database');
-    const where = [];
-    const params = [];
-    if (status) {
-        where.push('d.status = ?');
-        params.push(status);
-    }
-    const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    // Match collations explicitly so MySQL 8 tables (utf8mb4_0900_ai_ci) and connection CAST() collations never conflict.
     const [rows] = await pool.query(
-        `SELECT d.*, 
+        `SELECT d.*,
                 COALESCE(NULLIF(d.transaction_id, ''), tx.sms_code) AS display_transaction_id
          FROM deposits d
          LEFT JOIN (
@@ -212,18 +174,56 @@ exports.depositsHistory = async (req, res) => {
                    AND description LIKE '%Code:%'
                  GROUP BY reference
              ) latest ON latest.max_id = t1.id
-         ) tx ON tx.reference = CAST(d.id AS CHAR)
-         ${clause}
-         ORDER BY d.created_at DESC`,
+         ) tx ON tx.reference COLLATE utf8mb4_unicode_ci = CAST(d.id AS CHAR) COLLATE utf8mb4_unicode_ci
+         ${whereSql}
+         ${orderSql}`,
         params
     );
-    res.render('admin/deposits-history', {
-        title: 'Historique des recharges',
-        deposits: rows,
-        status,
-        csrfToken: req.csrfToken(),
-        currentPage: 'deposits'
-    });
+    return rows;
+}
+
+exports.deposits = async (req, res, next) => {
+    try {
+        const rows = await fetchDepositsWithSmsCode({
+            whereSql: "WHERE d.status = 'en_attente'",
+            orderSql: 'ORDER BY d.created_at ASC'
+        });
+        res.render('admin/deposits', {
+            title: 'Recharges en attente',
+            deposits: rows,
+            csrfToken: req.csrfToken(),
+            currentPage: 'deposits'
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+exports.depositsHistory = async (req, res, next) => {
+    try {
+        const status = req.query.status || '';
+        const where = [];
+        const params = [];
+        if (status) {
+            where.push('d.status = ?');
+            params.push(status);
+        }
+        const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+        const rows = await fetchDepositsWithSmsCode({
+            whereSql,
+            params,
+            orderSql: 'ORDER BY d.created_at DESC'
+        });
+        res.render('admin/deposits-history', {
+            title: 'Historique des recharges',
+            deposits: rows,
+            status,
+            csrfToken: req.csrfToken(),
+            currentPage: 'deposits'
+        });
+    } catch (err) {
+        next(err);
+    }
 };
 
 exports.confirmDeposit = async (req, res) => {
