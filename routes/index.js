@@ -4,6 +4,7 @@ const authController = require('../controllers/authController');
 const { registerValidation, loginValidation } = require('../middleware/validators');
 
 router.get('/', (req, res) => res.redirect('/login'));
+router.get('/health', (req, res) => res.status(200).json({ status: 'ok' }));
 router.get('/login', authController.getLogin);
 router.post('/login', loginValidation, authController.postLogin);
 router.get('/register', authController.getRegister);

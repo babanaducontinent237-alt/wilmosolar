@@ -1,7 +1,9 @@
 const session = require('express-session');
 const pool = require('./database');
 
-const shouldUseMySqlStore = process.env.NODE_ENV === 'production' && process.env.DB_HOST && process.env.DB_NAME;
+const shouldUseMySqlStore = process.env.NODE_ENV === 'production'
+    && (process.env.DB_HOST || process.env.MYSQLHOST)
+    && (process.env.DB_NAME || process.env.MYSQLDATABASE);
 
 let sessionStore;
 

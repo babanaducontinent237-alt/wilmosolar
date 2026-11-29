@@ -1,8 +1,8 @@
 -- Schema Pandora / MySQL
--- Import: mysql -u root pandora_db < scripts/schema.sql
+-- Import: mysql -u root < scripts/schema.sql
 
-CREATE DATABASE IF NOT EXISTS pandora_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE pandora_db;
+CREATE DATABASE IF NOT EXISTS pandora CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE pandora;
 
 CREATE TABLE IF NOT EXISTS users (
     phone VARCHAR(20) PRIMARY KEY,
@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS products (
     daily_rate DECIMAL(12,2) NOT NULL,
     duration_days INT DEFAULT 90,
     image_url VARCHAR(255) DEFAULT NULL,
+    description TEXT DEFAULT NULL,
     is_active TINYINT(1) DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -54,7 +55,7 @@ CREATE TABLE IF NOT EXISTS purchases (
     start_date DATETIME NOT NULL,
     end_date DATETIME NOT NULL,
     next_payout DATETIME DEFAULT NULL,
-    status ENUM('active','completed','cancelled') DEFAULT 'active',
+    status VARCHAR(30) DEFAULT 'active',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

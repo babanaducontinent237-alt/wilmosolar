@@ -3,8 +3,12 @@
   "version": "1.0.0",
   "description": "Plateforme Pandora",
   "main": "app.js",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node app.js",
+    "start:railway": "node scripts/bootstrap-db.js && node app.js",
     "dev": "nodemon app.js",
     "setup:db": "node scripts/bootstrap-db.js",
     "setup:products": "node scripts/sync-products.js",

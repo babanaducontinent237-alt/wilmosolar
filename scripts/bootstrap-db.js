@@ -4,6 +4,25 @@ const path = require('path');
 const mysql = require('mysql2/promise');
 
 const statements = [
+    `CREATE TABLE IF NOT EXISTS users (
+        phone VARCHAR(20) PRIMARY KEY,
+        password VARCHAR(255) NOT NULL,
+        full_name VARCHAR(100) DEFAULT '',
+        referred_by VARCHAR(20) DEFAULT NULL,
+        referral_code VARCHAR(20) NOT NULL,
+        balance DECIMAL(12,2) DEFAULT 0,
+        total_earnings DECIMAL(12,2) DEFAULT 0,
+        total_commissions DECIMAL(12,2) DEFAULT 0,
+        is_active TINYINT(1) DEFAULT 1,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )`,
+    `CREATE TABLE IF NOT EXISTS admins (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        username VARCHAR(50) NOT NULL UNIQUE,
+        password VARCHAR(255) NOT NULL,
+        last_login DATETIME DEFAULT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )`,
     `CREATE TABLE IF NOT EXISTS referrals (
         id INT AUTO_INCREMENT PRIMARY KEY,
         referrer_phone VARCHAR(20) NOT NULL,
@@ -80,12 +99,22 @@ const defaultProducts = [];
 
 (async () => {
     const conn = await mysql.createConnection({
-        host: process.env.DB_HOST,
-        user: process.env.DB_USER,
-        password: process.env.DB_PASSWORD,
-        database: process.env.DB_NAME,
+        host: process.env.DB_HOST || process.env.MYSQLHOST,
+        port: Number(process.env.DB_PORT || process.env.MYSQLPORT || 3306),
+        user: process.env.DB_USER || process.env.MYSQLUSER,
+        password: process.env.DB_PASSWORD || process.env.MYSQLPASSWORD,
         multipleStatements: true
     });
+
+    const dbName = process.env.DB_NAME || process.env.MYSQLDATABASE || 'pandora';
+    if (!/^[A-Za-z0-9_]+$/.test(dbName)) {
+        throw new Error(`Nom de base de donnees invalide: ${dbName}`);
+    }
+
+    await conn.query(
+        `CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+    );
+    await conn.changeUser({ database: dbName });
 
     for (const sql of statements) {
         await conn.query(sql);
@@ -99,7 +128,7 @@ const defaultProducts = [];
     await conn.end();
     const { syncProducts } = require('./sync-products');
     await syncProducts();
-    console.log('Base initialisee sur', process.env.DB_NAME);
+    console.log('Base initialisee sur', dbName);
 })().catch((err) => {
     console.error('Erreur bootstrap:', err.message);
     process.exit(1);
